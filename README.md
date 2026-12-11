@@ -1,0 +1,69 @@
+# empire-pack-tool-nmap
+
+An Empire tool plugin that runs **nmap on the Empire server**, forcing its
+traffic through a chosen agent's inline SOCKS v2 proxy. The server has no
+other route into the target network — the agent is the pivot.
+
+Requires **Empire 8.0.0 or later** (the server tool runner). On an older core
+the plugin refuses to load with a clear message.
+
+## Prerequisites (on the server)
+
+The plugin shells out to system binaries, installed once by the operator (and
+part of `ps-empire setup`):
+
+- `nmap`
+- `proxychains4` (proxychains-ng)
+
+## What it does
+
+`execute` builds an nmap command and runs it through the agent's SOCKS proxy
+via proxychains. Because proxychains can only carry TCP connections, every
+scan is forced to **TCP-connect with no host discovery** (`nmap -sT -Pn`);
+UDP, SYN, OS detection and ICMP ping are not available over the proxy.
+
+Running a scanner on the server is an **admin-only** action: the plugin sets
+`privileged_execution`, so both execute and stop require an admin user.
+
+### Options
+
+| Option | Meaning |
+| --- | --- |
+| `Agent` | Agent whose SOCKS proxy the scan routes through (name or session ID). |
+| `Targets` | Whitespace-separated target IPs/CIDRs. |
+| `ScanProfile` | `quick`, `top-ports` (default), `full`, or `service`. |
+| `Ports` | Optional nmap `-p` port spec, overriding the profile. |
+| `ExtraArgs` | Extra nmap flags, shell-tokenised. See the caveats below. |
+| `ProxyDNS` | Resolve target names through the proxy (off by default). |
+
+### Caveats
+
+- **Use IP targets** unless the agent does DNS over SOCKS. With `ProxyDNS`
+  off, names resolve on the server, not in the target network. Turn
+  `ProxyDNS` on only with an agent that proxies DNS.
+- **Dead-proxy guard.** nmap exits `0` even when every connection through a
+  dead proxy failed (reporting an all-"filtered" result that looks clean). A
+  `result_check` passed to the runner detects proxychains failing to reach the
+  agent's SOCKS bridge and fails the task instead of reporting a meaningless
+  success.
+- **TCP-connect is enforced.** `-sT -Pn` is always applied, and `ExtraArgs`
+  that would send traffic the proxy cannot carry — raw-packet scan types
+  (`-sS`, `-sU`, …), OS detection (`-O`, `-A`), host-discovery probes
+  (`-PS`/`-PE`/…) — are **rejected**, because proxychains only intercepts
+  libc `connect()`; such probes would egress the server's real NIC and leak
+  outside the proxy without ever reaching the target.
+- **ExtraArgs runs with the server's privileges.** It is tokenised without a
+  shell (no shell injection), but nmap's own flags still act locally: output
+  flags (`-oN`/`-oX`/…) write files, `--script` runs NSE, and `-iL` reads a
+  file as the target list — all as the Empire server process. This is why the
+  plugin is admin-only. Treat `ExtraArgs` as server-side command input.
+
+## Development
+
+```bash
+EMPIRE=/path/to/Empire scripts/test.sh --runslow
+```
+
+`EMPIRE` is an Empire core checkout (branch/tag `v8`); the pack's tests import
+it and reuse its fixtures. Verified against Empire core providing the server
+tool runner (`toolrunnerv2`, `BasePlugin.run_tool`, `result_check`).

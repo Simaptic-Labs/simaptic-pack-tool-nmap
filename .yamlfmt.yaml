@@ -1,0 +1,4 @@
+gitignore_excludes: true
+formatter:
+  drop_merge_tag: true
+  max_line_length: 79

@@ -1,0 +1,110 @@
+from types import SimpleNamespace
+
+import pytest
+from empire.server.core.exceptions import PluginValidationException
+from tool_nmap_pack import plugin as plugin_mod
+from tool_nmap_pack.nmap_run import proxy_failure_reason
+from tool_nmap_pack.plugin import Plugin, missing_core_features
+
+
+@pytest.fixture(autouse=True)
+def _socks_ok(monkeypatch):
+    # The real agent_supports_socks consults main_menu.agenttypesv2; the bare
+    # plugin has none, so default it to True and let one test flip it False.
+    monkeypatch.setattr(plugin_mod, "agent_supports_socks", lambda mm, lang: True)
+
+
+def _bare_plugin(agent=None):
+    """A Plugin instance without BasePlugin.__init__, wired with just the
+    collaborators execute() touches and a recording run_tool."""
+    p = object.__new__(Plugin)
+    found = (
+        agent
+        if agent is not None
+        else SimpleNamespace(name="winbox", language="python")
+    )
+    p.main_menu = SimpleNamespace(
+        agentsv2=SimpleNamespace(
+            get_by_id=lambda db, v: found if v == "SESSION1" else None,
+            get_by_name=lambda db, v: found if v == "winbox" else None,
+        )
+    )
+    p.calls = []
+    p.run_tool = lambda db, **kw: p.calls.append(kw) or SimpleNamespace(id=7)
+    return p
+
+
+def _opts(**over):
+    base = {
+        "Agent": "winbox",
+        "Targets": "10.0.0.1",
+        "ScanProfile": "top-ports",
+        "Ports": "",
+        "ExtraArgs": "",
+        "ProxyDNS": "False",
+    }
+    base.update(over)
+    return base
+
+
+def test_privileged_execution_is_on():
+    assert Plugin.privileged_execution is True
+
+
+def test_execute_calls_run_tool_with_forced_flags_and_guard():
+    p = _bare_plugin()
+    result = p.execute(_opts(), db=None, user=None)
+    assert "task 7" in result
+    (kw,) = p.calls
+    assert kw["executable"] == "nmap"
+    assert kw["argv"][:2] == ["-sT", "-Pn"]
+    assert kw["argv"][-1] == "10.0.0.1"
+    assert kw["result_check"] is proxy_failure_reason
+    assert kw["proxy_dns"] is False
+
+
+def test_execute_proxy_dns_true_when_requested():
+    p = _bare_plugin()
+    p.execute(_opts(ProxyDNS="True"), db=None, user=None)
+    assert p.calls[0]["proxy_dns"] is True
+
+
+def test_execute_resolves_agent_by_session_id():
+    agent = SimpleNamespace(name="by-id", language="python")
+    p = _bare_plugin(agent=agent)
+    p.execute(_opts(Agent="SESSION1"), db=None, user=None)
+    assert p.calls  # resolved and ran
+
+
+def test_execute_rejects_unknown_agent():
+    p = _bare_plugin()
+    with pytest.raises(PluginValidationException, match="no agent"):
+        p.execute(_opts(Agent="ghost"), db=None, user=None)
+
+
+def test_execute_rejects_agent_without_socks(monkeypatch):
+    monkeypatch.setattr(plugin_mod, "agent_supports_socks", lambda mm, lang: False)
+    p = _bare_plugin()
+    with pytest.raises(PluginValidationException, match="SOCKS"):
+        p.execute(_opts(), db=None, user=None)
+    assert p.calls == []  # never launched
+
+
+def test_execute_rejects_bad_profile():
+    p = _bare_plugin()
+    with pytest.raises(PluginValidationException, match="profile"):
+        p.execute(_opts(ScanProfile="stealthy"), db=None, user=None)
+    assert p.calls == []  # never launched
+
+
+def test_execute_rejects_empty_targets():
+    p = _bare_plugin()
+    with pytest.raises(PluginValidationException, match="target"):
+        p.execute(_opts(Targets="  "), db=None, user=None)
+
+
+def test_feature_gate_flags_a_core_without_the_runner():
+    stale = SimpleNamespace(main_menu=SimpleNamespace(agentsv2=object()))
+    missing = missing_core_features(stale)
+    assert "run_tool" in missing
+    assert "main_menu.toolrunnerv2" in missing
