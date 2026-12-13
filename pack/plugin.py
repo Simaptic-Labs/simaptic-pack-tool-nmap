@@ -9,6 +9,7 @@ from .nmap_run import (
     SCAN_PROFILES,
     NmapOptionError,
     build_nmap_argv,
+    check_server_prerequisites,
     proxy_failure_reason,
 )
 
@@ -99,6 +100,10 @@ class Plugin(BasePlugin):
 
         agent = self._resolve_agent(db, (command.get("Agent") or "").strip())
         try:
+            # Preflight the system binaries before building a run: no bundled
+            # tool_environment, so a missing nmap/proxychains4 must fail here
+            # with an install hint, not as a raw error from the background run.
+            check_server_prerequisites()
             argv = build_nmap_argv(
                 command.get("Targets") or "",
                 ports=command.get("Ports") or "",

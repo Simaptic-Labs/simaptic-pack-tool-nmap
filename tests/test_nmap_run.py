@@ -1,8 +1,11 @@
 import pytest
+from tool_nmap_pack import nmap_run
 from tool_nmap_pack.nmap_run import (
     DEFAULT_PROFILE,
+    REQUIRED_BINARIES,
     NmapOptionError,
     build_nmap_argv,
+    check_server_prerequisites,
     proxy_failure_reason,
 )
 
@@ -141,3 +144,48 @@ def test_no_proxy_failure_on_clean_scan():
 
 def test_no_proxy_failure_on_empty_output():
     assert proxy_failure_reason("") is None
+
+
+# --- check_server_prerequisites ---------------------------------------------
+
+
+def _which_missing(*missing):
+    """A shutil.which stand-in that reports only the named binaries missing."""
+    gone = set(missing)
+    return lambda name: None if name in gone else f"/usr/bin/{name}"
+
+
+def test_prerequisites_pass_when_both_binaries_present(monkeypatch):
+    monkeypatch.setattr(nmap_run.shutil, "which", _which_missing())
+    # No exception == prerequisites satisfied.
+    assert check_server_prerequisites() is None
+
+
+def test_prerequisites_fail_when_nmap_missing(monkeypatch):
+    monkeypatch.setattr(nmap_run.shutil, "which", _which_missing("nmap"))
+    with pytest.raises(NmapOptionError, match="nmap") as exc:
+        check_server_prerequisites()
+    assert "apt-get install" in str(exc.value)
+
+
+def test_prerequisites_fail_when_proxychains_missing(monkeypatch):
+    monkeypatch.setattr(nmap_run.shutil, "which", _which_missing("proxychains4"))
+    with pytest.raises(NmapOptionError, match="proxychains4") as exc:
+        check_server_prerequisites()
+    assert "apt-get install" in str(exc.value)
+
+
+def test_prerequisites_name_every_missing_binary(monkeypatch):
+    monkeypatch.setattr(
+        nmap_run.shutil, "which", _which_missing("nmap", "proxychains4")
+    )
+    with pytest.raises(NmapOptionError) as exc:
+        check_server_prerequisites()
+    msg = str(exc.value)
+    assert "nmap" in msg
+    assert "proxychains4" in msg
+    assert "apt-get install" in msg
+
+
+def test_required_binaries_are_nmap_and_proxychains():
+    assert set(REQUIRED_BINARIES) == {"nmap", "proxychains4"}

@@ -2,6 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 from empire.server.core.exceptions import PluginValidationException
+from tool_nmap_pack import nmap_run
 from tool_nmap_pack import plugin as plugin_mod
 from tool_nmap_pack.nmap_run import proxy_failure_reason
 from tool_nmap_pack.plugin import Plugin, missing_core_features
@@ -12,6 +13,14 @@ def _socks_ok(monkeypatch):
     # The real agent_supports_socks consults main_menu.agenttypesv2; the bare
     # plugin has none, so default it to True and let one test flip it False.
     monkeypatch.setattr(plugin_mod, "agent_supports_socks", lambda mm, lang: True)
+
+
+@pytest.fixture(autouse=True)
+def _server_binaries_present(monkeypatch):
+    # execute() preflights nmap/proxychains4 on PATH; default them present so
+    # these tests do not depend on the host having them, and let the
+    # missing-binary test flip them absent.
+    monkeypatch.setattr(nmap_run.shutil, "which", lambda name: f"/usr/bin/{name}")
 
 
 def _bare_plugin(agent=None):
@@ -101,6 +110,17 @@ def test_execute_rejects_empty_targets():
     p = _bare_plugin()
     with pytest.raises(PluginValidationException, match="target"):
         p.execute(_opts(Targets="  "), db=None, user=None)
+
+
+def test_execute_rejects_when_server_binary_missing(monkeypatch):
+    # No bundled tool_environment: if nmap/proxychains4 are not on the server's
+    # PATH the plugin must fail fast with a clear install hint, not launch a
+    # run that dies with a raw FileNotFoundError / opaque proxychains message.
+    monkeypatch.setattr(nmap_run.shutil, "which", lambda name: None)
+    p = _bare_plugin()
+    with pytest.raises(PluginValidationException, match="apt-get install"):
+        p.execute(_opts(), db=None, user=None)
+    assert p.calls == []  # never launched
 
 
 def test_feature_gate_flags_a_core_without_the_runner():

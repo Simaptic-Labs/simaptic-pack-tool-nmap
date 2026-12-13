@@ -4,6 +4,15 @@ unit-tested on their own."""
 
 import re
 import shlex
+import shutil
+
+# System binaries this pack shells out to on the server. It bundles no
+# tool_environment, so these must already be installed (e.g. via
+# ``sudo apt-get install -y nmap proxychains4``). ``proxychains4`` is the
+# executable the runner invokes nmap under to force traffic through the proxy.
+REQUIRED_BINARIES = ("nmap", "proxychains4")
+
+_INSTALL_HINT = "sudo apt-get install -y nmap proxychains4"
 
 # Scan profiles map a friendly name to nmap flags. Every scan is forced to
 # TCP-connect (-sT) with no host discovery (-Pn) by the plugin, because that
@@ -33,6 +42,22 @@ _PROXY_HOP_DENIED = re.compile(r"-<>-127\.0\.0\.1:\d+-<--")
 
 class NmapOptionError(Exception):
     """A supplied nmap option was invalid."""
+
+
+def check_server_prerequisites() -> None:
+    """Fail fast if the system binaries this pack needs are not on the server's
+    PATH. Raises :class:`NmapOptionError` naming every missing binary and how
+    to install it, instead of letting the run die later with a raw
+    ``FileNotFoundError`` or an opaque proxychains message."""
+    missing = [name for name in REQUIRED_BINARIES if shutil.which(name) is None]
+    if not missing:
+        return
+    noun = "binaries are" if len(missing) > 1 else "binary is"
+    raise NmapOptionError(
+        f"required {noun} not installed on the Empire server (not found on "
+        f"PATH): {', '.join(missing)}. This pack runs the system binaries and "
+        f"bundles no tool_environment; install them with: {_INSTALL_HINT}"
+    )
 
 
 # nmap options that send traffic proxychains cannot carry — raw-packet scan

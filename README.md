@@ -9,11 +9,20 @@ the plugin refuses to load with a clear message.
 
 ## Prerequisites (on the server)
 
-The plugin shells out to system binaries, installed once by the operator (and
-part of `ps-empire setup`):
+This pack bundles **no `tool_environment`** — it runs the system binaries
+directly, so they must already be installed on the Empire server (installed
+once by the operator, and part of `ps-empire setup`):
 
 - `nmap`
 - `proxychains4` (proxychains-ng)
+
+```bash
+sudo apt-get install -y nmap proxychains4
+```
+
+If either binary is missing, `execute` **fails fast before launching** with a
+message naming the missing binary and this install hint, rather than a raw
+`FileNotFoundError` or an opaque proxychains error.
 
 ## What it does
 
