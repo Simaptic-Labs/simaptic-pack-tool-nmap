@@ -1,4 +1,4 @@
-# empire-pack-tool-nmap
+# simaptic-pack-tool-nmap
 
 An Empire tool plugin that runs **nmap on the Empire server**, forcing its
 traffic through a chosen agent's inline SOCKS v2 proxy. The server has no

@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   pack:
-    uses: BC-SECURITY/empire-pack-ci/.github/workflows/pack.yml@b1322cee5fbb93bc7ef39f7d3e67e8134263c42c
+    uses: Simaptic-Labs/simaptic-pack-ci/.github/workflows/pack.yml@d0d55e45ef22e1353a841160e83f80d615cd9ea0
     with:
       empire-ref: v8
       plugin-pack: true

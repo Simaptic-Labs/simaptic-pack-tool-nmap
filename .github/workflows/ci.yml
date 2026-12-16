@@ -7,8 +7,8 @@ permissions:
   contents: read
 jobs:
   pack:
-    # Shared validate and metadata checks (empire-pack-ci plugin-pack mode).
-    uses: BC-SECURITY/empire-pack-ci/.github/workflows/pack.yml@b1322cee5fbb93bc7ef39f7d3e67e8134263c42c
+    # Shared validate and metadata checks (simaptic-pack-ci plugin-pack mode).
+    uses: Simaptic-Labs/simaptic-pack-ci/.github/workflows/pack.yml@d0d55e45ef22e1353a841160e83f80d615cd9ea0
     with:
       empire-ref: v8
       plugin-pack: true
@@ -37,21 +37,21 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Mint a token (clone empire-pack-ci and Empire)
+      - name: Mint a token (clone simaptic-pack-ci and Empire)
         id: app-token
         uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
         with:
           app-id: ${{ secrets.CI_APP_ID }}
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
-          owner: BC-SECURITY
+          owner: Simaptic-Labs
           repositories: |
-            Empire-Sponsors
-            empire-pack-ci
+            simaptic-ce
+            simaptic-pack-ci
           permission-contents: read
-      - name: Check out empire-pack-ci at the pinned SHA
+      - name: Check out simaptic-pack-ci at the pinned SHA
         uses: actions/checkout@v7
         with:
-          repository: BC-SECURITY/empire-pack-ci
+          repository: Simaptic-Labs/simaptic-pack-ci
           ref: b1322cee5fbb93bc7ef39f7d3e67e8134263c42c
           token: ${{ steps.app-token.outputs.token }}
           persist-credentials: false
