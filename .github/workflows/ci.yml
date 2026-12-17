@@ -52,7 +52,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: Simaptic-Labs/simaptic-pack-ci
-          ref: b1322cee5fbb93bc7ef39f7d3e67e8134263c42c
+          ref: d0d55e45ef22e1353a841160e83f80d615cd9ea0
           token: ${{ steps.app-token.outputs.token }}
           persist-credentials: false
           path: ci
@@ -62,7 +62,7 @@ jobs:
         uses: ./ci/.github/actions/empire
         with:
           # A branch or tag: the action clones with --branch. Verified SHA in README.
-          ref: v8
+          ref: main
           token: ${{ steps.app-token.outputs.token }}
       - name: Scrub credentials before pack code runs
         uses: ./ci/.github/actions/scrub-credentials
