@@ -1,5 +1,5 @@
 """Pure helpers for the nmap tool plugin: building the argv and detecting a
-dead proxy from the run's output. Kept free of Empire imports so they can be
+dead proxy from the run's output. Kept free of Simaptic imports so they can be
 unit-tested on their own."""
 
 import re
@@ -54,7 +54,7 @@ def check_server_prerequisites() -> None:
         return
     noun = "binaries are" if len(missing) > 1 else "binary is"
     raise NmapOptionError(
-        f"required {noun} not installed on the Empire server (not found on "
+        f"required {noun} not installed on the Simaptic server (not found on "
         f"PATH): {', '.join(missing)}. This pack runs the system binaries and "
         f"bundles no tool_environment; install them with: {_INSTALL_HINT}"
     )
@@ -132,10 +132,10 @@ def build_nmap_argv(
 
 def proxy_failure_reason(output: str) -> str | None:
     """Return a reason when the output shows proxychains could not reach the
-    agent's SOCKS bridge (so the scan results are meaningless), else None."""
+    beacon's SOCKS bridge (so the scan results are meaningless), else None."""
     if _PROXY_HOP_DENIED.search(output):
         return (
-            "no working proxy: proxychains could not reach the agent's SOCKS "
+            "no working proxy: proxychains could not reach the beacon's SOCKS "
             "bridge, so the scan never touched the target and its results are "
             "meaningless"
         )

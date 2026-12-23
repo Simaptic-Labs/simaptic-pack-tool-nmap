@@ -37,7 +37,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Mint a token (clone simaptic-pack-ci and Empire)
+      - name: Mint a token (clone simaptic-pack-ci and Simaptic CE)
         id: app-token
         uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
         with:
@@ -58,8 +58,8 @@ jobs:
           path: ci
       - name: Python and poetry
         uses: ./ci/.github/actions/poetry
-      - name: Empire
-        uses: ./ci/.github/actions/empire
+      - name: Simaptic CE
+        uses: ./ci/.github/actions/simaptic-ce
         with:
           # A branch or tag: the action clones with --branch. Verified SHA in README.
           ref: main
@@ -73,4 +73,4 @@ jobs:
       - name: Test
         env:
           CI: 'true'
-        run: EMPIRE="$GITHUB_WORKSPACE/empire" scripts/test.sh --runslow
+        run: EMPIRE="$GITHUB_WORKSPACE/simaptic-ce" scripts/test.sh --runslow

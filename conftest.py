@@ -2,9 +2,9 @@ import importlib.util
 import sys
 from pathlib import Path
 
-import empire
+import simaptic
 
-EMPIRE_ROOT = Path(empire.__file__).resolve().parent.parent
+SIMAPTIC_ROOT = Path(simaptic.__file__).resolve().parents[2]
 PACK_DIR = Path(__file__).resolve().parent / "pack"
 
 
@@ -19,7 +19,7 @@ def _load(name, path, *, package_dir=None):
     spec.loader.exec_module(module)
 
 
-_load("empire_root_conftest", EMPIRE_ROOT / "conftest.py")
+_load("simaptic_root_conftest", SIMAPTIC_ROOT / "conftest.py")
 _load("tool_nmap_pack", PACK_DIR / "__init__.py", package_dir=PACK_DIR)
 
-pytest_plugins = ["empire_root_conftest", "empire.test.conftest"]
+pytest_plugins = ["simaptic_root_conftest", "simaptic.test.conftest"]

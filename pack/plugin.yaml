@@ -1,8 +1,8 @@
 name: tool-nmap
 main: plugin.py
 plugin_api: 1
-version: 1.0.1
-description: Run nmap on the server through an agent's SOCKS proxy (TCP only).
+version: 1.1.0
+description: Run nmap on the server through a beacon's SOCKS proxy (TCP only).
 authors:
   - handle: '@BCSecurity'
     link: https://bc-security.org

@@ -13,11 +13,11 @@ from .nmap_run import (
     proxy_failure_reason,
 )
 
-REQUIRED_EMPIRE = "8.0.0"
+REQUIRED_SIMAPTIC = "8.0.0"
 
 # Core features this plugin needs, as dotted attribute paths on the plugin.
-# Checked by name so an older Empire (no server tool runner) gets one clear
-# message instead of an AttributeError at execute time.
+# Checked by name so an older Simaptic CE (no server tool runner) gets one
+# clear message instead of an AttributeError at execute time.
 _REQUIRED_FEATURES = ("run_tool", "main_menu.toolrunnerv2", "main_menu.beaconsv2")
 
 
@@ -41,20 +41,20 @@ class Plugin(BasePlugin):
     def on_load(self, db):
         if missing := missing_core_features(self):
             raise RuntimeError(
-                f"tool-nmap requires Empire {REQUIRED_EMPIRE} or later "
-                f"(server tool runner); this Empire is missing: "
+                f"tool-nmap requires Simaptic CE {REQUIRED_SIMAPTIC} or later "
+                f"(server tool runner); this Simaptic CE is missing: "
                 f"{', '.join(missing)}"
             )
         self.execution_options = {
-            "Agent": {
-                "Description": "Agent whose SOCKS proxy the scan is routed "
+            "Beacon": {
+                "Description": "Beacon whose SOCKS proxy the scan is routed "
                 "through (name or session ID).",
                 "Required": True,
                 "Value": "",
             },
             "Targets": {
                 "Description": "Whitespace-separated target IPs/CIDRs. Use IPs, "
-                "not names, unless the agent does DNS over SOCKS "
+                "not names, unless the beacon does DNS over SOCKS "
                 "(see ProxyDNS).",
                 "Required": True,
                 "Value": "",
@@ -83,7 +83,7 @@ class Plugin(BasePlugin):
             },
             "ProxyDNS": {
                 "Description": "Resolve target names through the proxy. Off by "
-                "default (IP targets); needs an agent that does "
+                "default (IP targets); needs a beacon that does "
                 "DNS over SOCKS.",
                 "Required": True,
                 "Value": "False",
@@ -98,7 +98,7 @@ class Plugin(BasePlugin):
         db = kwargs["db"]
         user = kwargs.get("user")
 
-        agent = self._resolve_agent(db, (command.get("Agent") or "").strip())
+        beacon = self._resolve_beacon(db, (command.get("Beacon") or "").strip())
         try:
             # Preflight the system binaries before building a run: no bundled
             # tool_environment, so a missing nmap/proxychains4 must fail here
@@ -116,7 +116,7 @@ class Plugin(BasePlugin):
         proxy_dns = (command.get("ProxyDNS") or "False").strip().lower() == "true"
         task = self.run_tool(
             db,
-            agent=agent,
+            beacon=beacon,
             argv=argv,
             executable="nmap",
             user=user,
@@ -124,20 +124,20 @@ class Plugin(BasePlugin):
             proxy_dns=proxy_dns,
             result_check=proxy_failure_reason,
         )
-        return f"nmap started as task {task.id} on agent {agent.name}"
+        return f"nmap started as task {task.id} on beacon {beacon.name}"
 
-    def _resolve_agent(self, db, value: str):
+    def _resolve_beacon(self, db, value: str):
         if not value:
-            raise PluginValidationException("an Agent is required")
-        agents = self.main_menu.beaconsv2
-        agent = agents.get_by_id(db, value) or agents.get_by_name(db, value)
-        if agent is None:
-            raise PluginValidationException(f"no agent {value!r}")
+            raise PluginValidationException("a Beacon is required")
+        beacons = self.main_menu.beaconsv2
+        beacon = beacons.get_by_id(db, value) or beacons.get_by_name(db, value)
+        if beacon is None:
+            raise PluginValidationException(f"no beacon {value!r}")
         # The runner also enforces this, but catching it here turns a bad
         # choice into a clean 400 instead of a 500 from the background run.
-        if not beacon_supports_socks(self.main_menu, agent.language):
+        if not beacon_supports_socks(self.main_menu, beacon.language):
             raise PluginValidationException(
-                f"agent {value!r} (language {agent.language!r}) has no inline "
+                f"beacon {value!r} (language {beacon.language!r}) has no inline "
                 f"SOCKS proxy to route the scan through"
             )
-        return agent
+        return beacon
