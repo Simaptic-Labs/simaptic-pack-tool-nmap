@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 
 import pytest
-from empire.server.core.exceptions import PluginValidationException
+from simaptic.server.core.exceptions import PluginValidationException
 from tool_nmap_pack import nmap_run
 from tool_nmap_pack import plugin as plugin_mod
 from tool_nmap_pack.nmap_run import proxy_failure_reason
@@ -10,9 +10,9 @@ from tool_nmap_pack.plugin import Plugin, missing_core_features
 
 @pytest.fixture(autouse=True)
 def _socks_ok(monkeypatch):
-    # The real agent_supports_socks consults main_menu.agenttypesv2; the bare
+    # The real beacon_supports_socks consults main_menu.beacontypesv2; the bare
     # plugin has none, so default it to True and let one test flip it False.
-    monkeypatch.setattr(plugin_mod, "agent_supports_socks", lambda mm, lang: True)
+    monkeypatch.setattr(plugin_mod, "beacon_supports_socks", lambda mm, lang: True)
 
 
 @pytest.fixture(autouse=True)
@@ -23,17 +23,17 @@ def _server_binaries_present(monkeypatch):
     monkeypatch.setattr(nmap_run.shutil, "which", lambda name: f"/usr/bin/{name}")
 
 
-def _bare_plugin(agent=None):
+def _bare_plugin(beacon=None):
     """A Plugin instance without BasePlugin.__init__, wired with just the
     collaborators execute() touches and a recording run_tool."""
     p = object.__new__(Plugin)
     found = (
-        agent
-        if agent is not None
+        beacon
+        if beacon is not None
         else SimpleNamespace(name="winbox", language="python")
     )
     p.main_menu = SimpleNamespace(
-        agentsv2=SimpleNamespace(
+        beaconsv2=SimpleNamespace(
             get_by_id=lambda db, v: found if v == "SESSION1" else None,
             get_by_name=lambda db, v: found if v == "winbox" else None,
         )
@@ -45,7 +45,7 @@ def _bare_plugin(agent=None):
 
 def _opts(**over):
     base = {
-        "Agent": "winbox",
+        "Beacon": "winbox",
         "Targets": "10.0.0.1",
         "ScanProfile": "top-ports",
         "Ports": "",
@@ -78,21 +78,24 @@ def test_execute_proxy_dns_true_when_requested():
     assert p.calls[0]["proxy_dns"] is True
 
 
-def test_execute_resolves_agent_by_session_id():
-    agent = SimpleNamespace(name="by-id", language="python")
-    p = _bare_plugin(agent=agent)
-    p.execute(_opts(Agent="SESSION1"), db=None, user=None)
+def test_execute_resolves_beacon_by_session_id():
+    beacon = SimpleNamespace(name="by-id", language="python")
+    p = _bare_plugin(beacon=beacon)
+    p.execute(_opts(Beacon="SESSION1"), db=None, user=None)
     assert p.calls  # resolved and ran
+    # Pin the keyword the core requires (regression to agent= would TypeError
+    # against the real run_tool) and that the resolved beacon flows through.
+    assert p.calls[0]["beacon"] is beacon
 
 
-def test_execute_rejects_unknown_agent():
+def test_execute_rejects_unknown_beacon():
     p = _bare_plugin()
-    with pytest.raises(PluginValidationException, match="no agent"):
-        p.execute(_opts(Agent="ghost"), db=None, user=None)
+    with pytest.raises(PluginValidationException, match="no beacon"):
+        p.execute(_opts(Beacon="ghost"), db=None, user=None)
 
 
-def test_execute_rejects_agent_without_socks(monkeypatch):
-    monkeypatch.setattr(plugin_mod, "agent_supports_socks", lambda mm, lang: False)
+def test_execute_rejects_beacon_without_socks(monkeypatch):
+    monkeypatch.setattr(plugin_mod, "beacon_supports_socks", lambda mm, lang: False)
     p = _bare_plugin()
     with pytest.raises(PluginValidationException, match="SOCKS"):
         p.execute(_opts(), db=None, user=None)
@@ -124,7 +127,7 @@ def test_execute_rejects_when_server_binary_missing(monkeypatch):
 
 
 def test_feature_gate_flags_a_core_without_the_runner():
-    stale = SimpleNamespace(main_menu=SimpleNamespace(agentsv2=object()))
+    stale = SimpleNamespace(main_menu=SimpleNamespace(beaconsv2=object()))
     missing = missing_core_features(stale)
     assert "run_tool" in missing
     assert "main_menu.toolrunnerv2" in missing
