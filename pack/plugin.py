@@ -1,6 +1,6 @@
 from typing import override
 
-from simaptic.server.core.agent_types import agent_supports_socks
+from simaptic.server.core.beacon_types import beacon_supports_socks
 from simaptic.server.core.exceptions import PluginValidationException
 from simaptic.server.core.plugins import BasePlugin
 
@@ -18,7 +18,7 @@ REQUIRED_EMPIRE = "8.0.0"
 # Core features this plugin needs, as dotted attribute paths on the plugin.
 # Checked by name so an older Empire (no server tool runner) gets one clear
 # message instead of an AttributeError at execute time.
-_REQUIRED_FEATURES = ("run_tool", "main_menu.toolrunnerv2", "main_menu.agentsv2")
+_REQUIRED_FEATURES = ("run_tool", "main_menu.toolrunnerv2", "main_menu.beaconsv2")
 
 
 def missing_core_features(plugin) -> list[str]:
@@ -129,13 +129,13 @@ class Plugin(BasePlugin):
     def _resolve_agent(self, db, value: str):
         if not value:
             raise PluginValidationException("an Agent is required")
-        agents = self.main_menu.agentsv2
+        agents = self.main_menu.beaconsv2
         agent = agents.get_by_id(db, value) or agents.get_by_name(db, value)
         if agent is None:
             raise PluginValidationException(f"no agent {value!r}")
         # The runner also enforces this, but catching it here turns a bad
         # choice into a clean 400 instead of a 500 from the background run.
-        if not agent_supports_socks(self.main_menu, agent.language):
+        if not beacon_supports_socks(self.main_menu, agent.language):
             raise PluginValidationException(
                 f"agent {value!r} (language {agent.language!r}) has no inline "
                 f"SOCKS proxy to route the scan through"
