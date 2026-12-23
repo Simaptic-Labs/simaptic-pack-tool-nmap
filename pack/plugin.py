@@ -1,8 +1,8 @@
 from typing import override
 
-from empire.server.core.agent_types import agent_supports_socks
-from empire.server.core.exceptions import PluginValidationException
-from empire.server.core.plugins import BasePlugin
+from simaptic.server.core.agent_types import agent_supports_socks
+from simaptic.server.core.exceptions import PluginValidationException
+from simaptic.server.core.plugins import BasePlugin
 
 from .nmap_run import (
     DEFAULT_PROFILE,
