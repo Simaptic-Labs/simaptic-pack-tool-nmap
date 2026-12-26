@@ -13,7 +13,7 @@ from .nmap_run import (
     proxy_failure_reason,
 )
 
-REQUIRED_SIMAPTIC = "8.0.0"
+REQUIRED_SIMAPTIC = "1.0.0"
 
 # Core features this plugin needs, as dotted attribute paths on the plugin.
 # Checked by name so an older Simaptic CE (no server tool runner) gets one
