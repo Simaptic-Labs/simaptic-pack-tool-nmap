@@ -8,7 +8,7 @@ permissions:
 jobs:
   pack:
     # Shared validate and metadata checks (simaptic-pack-ci plugin-pack mode).
-    uses: Simaptic-Labs/simaptic-pack-ci/.github/workflows/pack.yml@3e88062edd168a696c3336ea4b83c022c3767cfd
+    uses: Simaptic-Labs/simaptic-pack-ci/.github/workflows/pack.yml@v1
     with:
       simaptic-ref: main
       plugin-pack: true
@@ -48,16 +48,16 @@ jobs:
             simaptic-ce
             simaptic-pack-ci
           permission-contents: read
-      - name: Check out simaptic-pack-ci at the pinned SHA
+      - name: Check out simaptic-pack-ci at v1
         uses: actions/checkout@v7
         with:
           repository: Simaptic-Labs/simaptic-pack-ci
-          ref: 3e88062edd168a696c3336ea4b83c022c3767cfd
+          ref: v1
           token: ${{ steps.app-token.outputs.token }}
           persist-credentials: false
           path: ci
-      - name: Python and poetry
-        uses: ./ci/.github/actions/poetry
+      - name: Python and uv
+        uses: ./ci/.github/actions/uv
       - name: Simaptic CE
         uses: ./ci/.github/actions/simaptic-ce
         with:
@@ -73,4 +73,4 @@ jobs:
       - name: Test
         env:
           CI: 'true'
-        run: EMPIRE="$GITHUB_WORKSPACE/simaptic-ce" scripts/test.sh --runslow
+        run: SIMAPTIC_CE="$GITHUB_WORKSPACE/simaptic-ce" scripts/test.sh --runslow

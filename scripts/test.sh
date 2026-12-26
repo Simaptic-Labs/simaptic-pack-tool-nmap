@@ -1,23 +1,18 @@
 #!/usr/bin/env bash
-# Run the pack's tests inside Empire's environment.
-# Requires EMPIRE: path to an Empire core checkout.
+# Run the pack's tests inside Simaptic's environment.
+# Requires SIMAPTIC_CE: path to a simaptic-ce checkout.
 set -euo pipefail
 
-: "${EMPIRE:?set EMPIRE to the Empire core checkout}"
+: "${SIMAPTIC_CE:?set SIMAPTIC_CE to a simaptic-ce checkout}"
+SIMAPTIC_CE="$(cd "$SIMAPTIC_CE" && pwd)"  # may be relative to the caller
 R="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$R"
 
-# Resolve Empire's interpreter now, under the caller's environment: the XDG
-# redirect below would point poetry at a different (empty) virtualenv dir.
-if [ -x "$EMPIRE/.venv/bin/python" ]; then
-  PY="$EMPIRE/.venv/bin/python"
-else
-  venv="$(poetry -C "$EMPIRE" env info --path)" \
-    || { echo "no poetry virtualenv for $EMPIRE; run 'poetry -C $EMPIRE install'" >&2; exit 1; }
-  PY="$venv/bin/python"
-fi
+# core is a uv project under server/; use its virtualenv directly.
+PY="$SIMAPTIC_CE/server/.venv/bin/python"
+[ -x "$PY" ] || { echo "no $PY; run 'uv sync --locked' in $SIMAPTIC_CE/server" >&2; exit 1; }
 
-# Empire's conftest changes directory, which breaks relative paths in xdist
+# Simaptic's conftest changes directory, which breaks relative paths in xdist
 # workers (they collect nothing), so pass test paths as absolute paths.
 args=()
 has_path=0
