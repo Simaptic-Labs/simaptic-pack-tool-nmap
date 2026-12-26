@@ -1,18 +1,17 @@
-# Contributing to simaptic-pack-agent-c
+# Contributing to simaptic-pack-tool-nmap
 
-The Empire C agent (cpire) and its `multi/c_exe` stager, as an Empire plugin pack.
+A Simaptic plugin pack that runs nmap on the server, through a beacon's SOCKS proxy.
 
-- The plugin root is `pack/`; a release archives its contents. `pack/plugin.py`
-  registers the agent type and the stager from `on_load`; the C sources are under
-  `pack/cpire/` and are kept byte-identical to simaptic-ce `sponsors-main`
-  unless a change is made on purpose.
-- Tests run inside Empire's environment against an Empire checkout:
-  `EMPIRE=<empire checkout> scripts/test.sh [paths] [--runslow] [-v]`. Never call
-  pytest directly. `--runslow` adds the real compile tests, which need the system
-  packages in the [README](README.md#system-dependencies); set `CI=true` to make a
-  missing toolchain fail the run instead of skipping it.
-- Lint with `pre-commit run --all-files` (ruff, ruff-format, yamlfmt and the file
-  hygiene hooks) and `yamlfmt -lint .`.
-- CI is `.github/workflows/ci.yml`: a `lint` job and a `test` job. There is no
-  `pack.yml` call yet, because `simaptic-pack-ci` does not support plugin packs.
-- To release, follow the checklist in the [README](README.md#release-checklist).
+- The plugin root is `pack/`; a release archives its contents. The plugin is
+  `pack/plugin.py`.
+- Tests run in Simaptic's environment, against a `simaptic-ce` checkout installed
+  with `uv sync --locked` in its `server/` folder:
+  `SIMAPTIC_CE=<simaptic-ce> scripts/test.sh [paths] [--runslow] [-v]`. Don't call
+  pytest directly.
+- Lint with `pre-commit run --all-files`.
+- CI (`.github/workflows/ci.yml`) runs the shared checks of
+  `Simaptic-Labs/simaptic-pack-ci` by its `v1` tag, plus a `lint` and a `test` job.
+- To release: raise `version` in `pack/plugin.yaml`, add a `## [X.Y.Z]` section to
+  `CHANGELOG.md`, merge, then tag `vX.Y.Z`. The release workflow packages the
+  archive, uploads it to a GitHub release and opens the registry PR, which merges
+  only after a maintainer approves it.
