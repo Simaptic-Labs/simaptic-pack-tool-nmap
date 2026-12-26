@@ -4,6 +4,7 @@
 set -euo pipefail
 
 : "${SIMAPTIC_CE:?set SIMAPTIC_CE to a simaptic-ce checkout}"
+SIMAPTIC_CE="$(cd "$SIMAPTIC_CE" && pwd)"  # may be relative to the caller
 R="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$R"
 
