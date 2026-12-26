@@ -21,5 +21,5 @@ def test_simaptic_fixtures_reachable(main):
 
 def test_readme_records_prerequisites():
     text = (REPO / "README.md").read_text()
-    for needle in ("nmap", "proxychains", "8.0.0", "admin", "-sT"):
+    for needle in ("nmap", "proxychains", "1.0.0", "admin", "-sT"):
         assert needle in text

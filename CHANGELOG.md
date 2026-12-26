@@ -14,6 +14,8 @@ All notable changes to this pack are documented here.
   whose SOCKS proxy the scan routes through). Update any saved option state.
 - Rename framework references throughout (code, tests, README) from Empire to
   Simaptic CE.
+- The message for a core that is too old asks for Simaptic CE 1.0.0. It named
+  8.0.0, an Empire version.
 
 ## [1.0.1]
 

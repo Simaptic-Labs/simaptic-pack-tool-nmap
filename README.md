@@ -4,7 +4,7 @@ A Simaptic CE tool plugin that runs **nmap on the Simaptic server**, forcing its
 traffic through a chosen beacon's inline SOCKS v2 proxy. The server has no
 other route into the target network — the beacon is the pivot.
 
-Requires **Simaptic CE 8.0.0 or later** (the server tool runner). On an older
+Requires **Simaptic CE 1.0.0 or later** (the server tool runner). On an older
 core the plugin refuses to load with a clear message.
 
 ## Prerequisites (on the server)
